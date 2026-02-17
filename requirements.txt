@@ -1,0 +1,60 @@
+# Survivalence - AI Video Intelligence System
+# Production-ready behavior prediction from surveillance streams
+
+## Core Dependencies
+ultralytics>=8.1.0          # YOLOv8 detection + pose
+torch>=2.1.0
+torchvision>=0.16.0
+onnxruntime-gpu>=1.16.0     # Optional ONNX runtime
+
+## Tracking
+numpy>=1.24.0
+scipy>=1.11.0
+lap>=0.4.0                  # Linear assignment for tracking
+filterpy>=1.4.5             # Kalman filtering
+
+## Video Processing
+opencv-python-headless>=4.8.0
+av>=11.0.0                  # PyAV for efficient decoding
+Pillow>=10.0.0
+
+## Backend
+fastapi>=0.109.0
+uvicorn[standard]>=0.25.0
+websockets>=12.0
+python-multipart>=0.0.6
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+## Database & Cache
+sqlalchemy>=2.0.23
+asyncpg>=0.29.0             # Async PostgreSQL driver
+alembic>=1.13.0             # Migrations
+redis>=5.0.0
+aioredis>=2.0.1
+
+## Configuration & Logging
+pyyaml>=6.0.1
+python-dotenv>=1.0.0
+structlog>=23.2.0
+rich>=13.7.0                # Pretty logging
+
+## Analytics & Data
+pandas>=2.1.0
+scikit-learn>=1.3.0
+matplotlib>=3.8.0
+
+## MLOps
+mlflow>=2.9.0               # Optional model tracking
+
+## Testing
+pytest>=7.4.0
+pytest-asyncio>=0.23.0
+pytest-cov>=4.1.0
+httpx>=0.25.0               # Async HTTP test client
+
+## Utilities
+click>=8.1.0                # CLI
+tqdm>=4.66.0
+psutil>=5.9.0               # System monitoring
+aiofiles>=23.2.0

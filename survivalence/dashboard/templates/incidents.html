@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survivalence - Incidents</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">&#x1f6e1;</span>
+            <h1>Survivalence</h1>
+        </div>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/incidents" class="active">Incidents</a>
+            <a href="/docs" target="_blank">API Docs</a>
+        </div>
+    </nav>
+
+    <main class="incidents-page">
+        <!-- Filters -->
+        <section class="panel filters-panel">
+            <h2>Search Incidents</h2>
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label>Camera</label>
+                    <select id="filter-camera">
+                        <option value="">All Cameras</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Event Type</label>
+                    <select id="filter-type">
+                        <option value="">All Types</option>
+                        <option value="abandoned_object">Abandoned Object</option>
+                        <option value="loitering">Loitering</option>
+                        <option value="sudden_running">Sudden Running</option>
+                        <option value="aggression">Aggression</option>
+                        <option value="restricted_zone">Restricted Zone</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Severity</label>
+                    <select id="filter-severity">
+                        <option value="">All</option>
+                        <option value="critical">Critical</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Time Range</label>
+                    <select id="filter-time">
+                        <option value="1">Last Hour</option>
+                        <option value="6">Last 6 Hours</option>
+                        <option value="24" selected>Last 24 Hours</option>
+                        <option value="168">Last Week</option>
+                    </select>
+                </div>
+                <button id="search-btn" class="btn btn-primary">Search</button>
+            </div>
+        </section>
+
+        <!-- Results Table -->
+        <section class="panel results-panel">
+            <table class="incidents-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Camera</th>
+                        <th>Type</th>
+                        <th>Severity</th>
+                        <th>Probability</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="incidents-body">
+                    <tr>
+                        <td colspan="8" class="empty-state">No incidents found</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Incident Detail Modal -->
+        <div id="incident-modal" class="modal" style="display:none;">
+            <div class="modal-content">
+                <span class="modal-close" onclick="closeModal()">&times;</span>
+                <h2>Incident Detail</h2>
+                <div id="modal-body"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/dashboard.js"></script>
+    <script src="/static/js/incidents.js"></script>
+</body>
+</html>

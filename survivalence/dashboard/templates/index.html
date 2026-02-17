@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survivalence - AI Video Intelligence</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">&#x1f6e1;</span>
+            <h1>Survivalence</h1>
+            <span class="version">v1.0</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="active">Dashboard</a>
+            <a href="/incidents">Incidents</a>
+            <a href="/docs" target="_blank">API Docs</a>
+        </div>
+        <div class="nav-status">
+            <button id="alarm-mute-btn" class="btn btn-sm" title="Toggle alarm sound" style="margin-right:0.5rem;">&#x1f50a; Alarm</button>
+            <span class="status-dot disconnected"></span>
+            <span id="system-status" class="status-badge">System Online</span>
+        </div>
+    </nav>
+
+    <!-- Alarm Banner (hidden by default) -->
+    <div id="alarm-banner" class="alarm-banner" style="display:none;">
+        <span id="alarm-icon">&#x26a0;</span>
+        <span id="alarm-text">ALARM: Critical event detected</span>
+        <button class="btn btn-sm" onclick="dismissAlarm()">Dismiss</button>
+    </div>
+
+    <main class="dashboard">
+        <!-- Camera Grid -->
+        <section class="panel camera-panel">
+            <div class="panel-header">
+                <h2>Camera Feeds</h2>
+            </div>
+            <div class="camera-grid">
+                <div class="empty-state">Loading camera feeds...</div>
+            </div>
+        </section>
+
+        <!-- Alert Panel -->
+        <section class="panel alert-panel">
+            <div class="panel-header">
+                <h2>Active Alerts</h2>
+                <div class="alert-filters">
+                    <select id="alert-camera-filter" class="filter-select" title="Filter by camera">
+                        <option value="all">All Cameras</option>
+                    </select>
+                    <select id="alert-lobby-filter" class="filter-select" title="Filter by lobby">
+                        <option value="all">All Lobbies</option>
+                    </select>
+                    <select id="alert-severity-filter" class="filter-select" title="Filter by severity">
+                        <option value="all">All Severities</option>
+                        <option value="critical">Critical</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                    </select>
+                </div>
+                <span id="alert-count" class="badge badge-critical">0</span>
+            </div>
+            <div class="alert-list">
+                <div class="empty-state">Loading alerts...</div>
+            </div>
+        </section>
+
+        <!-- Metrics Row -->
+        <section class="metrics-row">
+            <div class="metric-card accent">
+                <div class="metric-value" id="metric-total">0</div>
+                <div class="metric-label">Total Alerts</div>
+            </div>
+            <div class="metric-card danger">
+                <div class="metric-value" id="metric-active">0</div>
+                <div class="metric-label">Active Alerts</div>
+            </div>
+            <div class="metric-card warning">
+                <div class="metric-value" id="metric-critical">0</div>
+                <div class="metric-label">Critical</div>
+            </div>
+            <div class="metric-card success">
+                <div class="metric-value" id="metric-cameras">0</div>
+                <div class="metric-label">Active Cameras</div>
+            </div>
+            <div class="metric-card info">
+                <div class="metric-value" id="metric-fps">--</div>
+                <div class="metric-label">Avg FPS</div>
+            </div>
+            <div class="metric-card alarm-metric">
+                <div class="metric-value" id="metric-alarms">0</div>
+                <div class="metric-label">Alarms</div>
+            </div>
+            <div class="metric-card emotion-metric">
+                <div class="metric-value" id="metric-emotions">--</div>
+                <div class="metric-label">Emotions</div>
+            </div>
+            <div class="metric-card intent-metric">
+                <div class="metric-value" id="metric-intent">--</div>
+                <div class="metric-label">Intent</div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="charts-row">
+            <div class="panel chart-panel">
+                <div class="panel-header">
+                    <h2>Event Timeline (24h)</h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="timeline-chart"></canvas>
+                </div>
+            </div>
+            <div class="panel chart-panel">
+                <div class="panel-header">
+                    <h2>Event Distribution</h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="distribution-chart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Heatmap Section -->
+        <section class="panel heatmap-section">
+            <div class="panel-header">
+                <h2>Movement Heatmaps</h2>
+            </div>
+            <div class="heatmap-grid"></div>
+        </section>
+
+        <!-- Recordings Section -->
+        <section class="panel recordings-section">
+            <div class="panel-header">
+                <h2>Recorded Clips</h2>
+                <button class="btn btn-sm" id="btn-refresh-clips" title="Refresh">&#x21bb; Refresh</button>
+            </div>
+            <div class="recordings-stats" style="padding:0.5rem 1rem;display:flex;gap:1.5rem;font-size:0.85rem;color:var(--text-secondary)">
+                <span>Clips: <strong id="rec-clip-count">0</strong></span>
+                <span>Size: <strong id="rec-total-size">0 MB</strong></span>
+                <span>Active Recording: <strong id="rec-active">0</strong></span>
+            </div>
+            <div class="recordings-list" id="recordings-list">
+                <div class="empty-state">No recordings yet</div>
+            </div>
+        </section>
+
+        <!-- Zone Management Section -->
+        <section class="panel zone-section">
+            <div class="panel-header">
+                <h2>Alert Zones</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-zone">+ Add Zone</button>
+            </div>
+            <div class="zone-list" id="zone-list">
+                <div class="empty-state">No zones configured. Add restricted areas, loitering zones, or crowd limits.</div>
+            </div>
+        </section>
+
+        <!-- Camera Lobbies Section -->
+        <section class="panel lobby-section">
+            <div class="panel-header">
+                <h2>Camera Lobbies</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-lobby">+ Add Lobby</button>
+            </div>
+            <div class="lobby-list" id="lobby-list">
+                <div class="empty-state">No lobbies configured. Group cameras into lobbies for organized monitoring.</div>
+            </div>
+        </section>
+
+        <!-- AI Detection Info -->
+        <section class="panel ai-section">
+            <div class="panel-header">
+                <h2>AI Detection Engine</h2>
+            </div>
+            <div class="ai-info" id="ai-info" style="padding:1rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;">
+                <div class="ai-stat"><span class="ai-label">Model</span><span class="ai-value" id="ai-model">Loading...</span></div>
+                <div class="ai-stat"><span class="ai-label">Device</span><span class="ai-value" id="ai-device">--</span></div>
+                <div class="ai-stat"><span class="ai-label">Pose Model</span><span class="ai-value" id="ai-pose">--</span></div>
+                <div class="ai-stat"><span class="ai-label">Emotion Engine</span><span class="ai-value" id="ai-emotion">--</span></div>
+                <div class="ai-stat"><span class="ai-label">Intent Engine</span><span class="ai-value" id="ai-intent">--</span></div>
+                <div class="ai-stat"><span class="ai-label">Avg Inference</span><span class="ai-value" id="ai-latency">--</span></div>
+                <div class="ai-stat"><span class="ai-label">Emotion Latency</span><span class="ai-value" id="ai-emo-latency">--</span></div>
+                <div class="ai-stat"><span class="ai-label">Intent Tracks</span><span class="ai-value" id="ai-intent-tracks">0</span></div>
+                <div class="ai-stat"><span class="ai-label">Total Inferences</span><span class="ai-value" id="ai-count">0</span></div>
+                <div class="ai-stat"><span class="ai-label">Tracked Cameras</span><span class="ai-value" id="ai-cameras">0</span></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Incident Detail Modal -->
+    <div id="incident-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <h2 style="margin-bottom:1rem;">Alert Details</h2>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <span>Survivalence AI Video Intelligence System</span>
+        <span id="last-update">Last update: --</span>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

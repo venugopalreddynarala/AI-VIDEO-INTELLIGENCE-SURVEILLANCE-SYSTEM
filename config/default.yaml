@@ -1,0 +1,232 @@
+# ============================================================================
+# Survivalence - AI Video Intelligence System
+# Master Configuration File
+# ============================================================================
+
+system:
+  name: "Survivalence"
+  version: "1.0.0"
+  log_level: "INFO"            # DEBUG | INFO | WARNING | ERROR
+  log_dir: "./logs"
+  gpu_enabled: true
+  device: "auto"             # cuda:0 | cpu | auto
+  max_workers: 4
+  graceful_degradation: true   # Fall back to CPU if GPU unavailable
+
+# ============================================================================
+# Ingestion - Video source configuration
+# ============================================================================
+ingestion:
+  sources:
+    - id: "cam_01"
+      name: "Main Entrance"
+      type: "rtsp"             # rtsp | webcam | file
+      uri: "rtsp://admin:pass@192.168.1.100:554/stream1"
+      fps_target: 15
+      resolution: [1280, 720]
+      enabled: false
+      zone: "entrance"
+
+    - id: "cam_02"
+      name: "Parking Lot"
+      type: "file"
+      uri: "./data/sample_video.mp4"
+      fps_target: 15
+      resolution: [1920, 1080]
+      enabled: false
+      zone: "parking"
+
+  buffer_size: 64              # Frame buffer per source
+  reconnect_interval: 5        # Seconds between reconnect attempts
+  max_reconnect_attempts: 10
+  decode_threads: 2
+
+# ============================================================================
+# Detection - Object detection settings
+# ============================================================================
+detection:
+  model: "yolov8m.pt"          # yolov8n/s/m/l/x
+  confidence_threshold: 0.45
+  nms_threshold: 0.5
+  target_classes:
+    - "person"
+    - "backpack"
+    - "suitcase"
+    - "handbag"
+    - "knife"
+    - "umbrella"
+  input_size: 640
+  half_precision: true         # FP16 on compatible GPUs
+  batch_size: 1
+  agnostic_nms: false
+
+# ============================================================================
+# Tracking - Multi-object tracker settings
+# ============================================================================
+tracking:
+  algorithm: "bytetrack"       # bytetrack | deepsort
+  bytetrack:
+    track_thresh: 0.5
+    track_buffer: 30           # Frames to keep lost tracks
+    match_thresh: 0.8
+    frame_rate: 15
+  deepsort:
+    max_dist: 0.2
+    min_confidence: 0.3
+    max_iou_distance: 0.7
+    max_age: 70
+    n_init: 3
+    nn_budget: 100
+  trajectory:
+    max_history: 300           # Max points per trajectory
+    smoothing_window: 5
+
+# ============================================================================
+# Pose Estimation
+# ============================================================================
+pose:
+  enabled: true
+  model: "yolov8m-pose.pt"
+  confidence_threshold: 0.5
+  keypoint_threshold: 0.3
+
+# ============================================================================
+# Behavior Analysis
+# ============================================================================
+behavior:
+  sequence_length: 30          # Frames per behavior window
+  model_type: "transformer"    # lstm | gru | transformer
+  model_path: "./models/behavior_model.pt"
+  feature_dim: 128
+  hidden_dim: 256
+  num_layers: 2
+  num_heads: 4                 # For transformer
+  dropout: 0.3
+
+  events:
+    abandoned_object:
+      enabled: true
+      stationary_threshold: 90  # Frames object must be still
+      distance_threshold: 150   # Pixels from owner
+      min_confidence: 0.6
+
+    loitering:
+      enabled: true
+      dwell_time_threshold: 120 # Seconds
+      zone_radius: 100          # Pixels
+      min_confidence: 0.5
+
+    sudden_running:
+      enabled: true
+      velocity_threshold: 200   # Pixels/sec spike
+      acceleration_threshold: 100
+      min_frames: 5
+      min_confidence: 0.55
+
+    aggression:
+      enabled: true
+      proximity_threshold: 80   # Pixels
+      pose_energy_threshold: 0.7
+      min_frames: 10
+      min_confidence: 0.6
+
+    restricted_zone:
+      enabled: true
+      zones: []                 # Defined per-camera via API
+      min_confidence: 0.8
+
+# ============================================================================
+# Risk Engine
+# ============================================================================
+risk_engine:
+  alert_cooldown: 30           # Seconds between duplicate alerts
+  severity_levels:
+    low: [0.0, 0.4]
+    medium: [0.4, 0.7]
+    high: [0.7, 0.9]
+    critical: [0.9, 1.0]
+  escalation:
+    medium_after: 10           # Seconds at medium before escalate
+    high_after: 5
+  snapshot_on_alert: true
+  clip_duration: 10            # Seconds of evidence clip
+  max_active_alerts: 500
+
+# ============================================================================
+# Storage
+# ============================================================================
+storage:
+  database:
+    type: "postgresql"         # postgresql | mongodb
+    host: "localhost"
+    port: 5432
+    name: "survivalence"
+    user: "survivalence"
+    password: "changeme"
+    pool_size: 10
+    max_overflow: 20
+
+  redis:
+    host: "localhost"
+    port: 6379
+    db: 0
+    password: null
+    ttl: 3600
+
+  snapshots_dir: "./data/snapshots"
+  clips_dir: "./data/clips"
+  heatmaps_dir: "./data/heatmaps"
+  exports_dir: "./data/exports"
+  max_storage_gb: 50
+  retention_days: 30
+
+# ============================================================================
+# API Server
+# ============================================================================
+api:
+  host: "0.0.0.0"
+  port: 8000
+  cors_origins: ["*"]
+  api_prefix: "/api"
+  ws_path: "/ws"
+  auth_enabled: false
+  secret_key: "change-this-in-production"
+  rate_limit: 100              # Requests per minute
+
+# ============================================================================
+# Dashboard
+# ============================================================================
+dashboard:
+  enabled: true
+  theme: "dark"
+  refresh_interval: 1000       # ms
+  max_timeline_events: 200
+
+# ============================================================================
+# Analytics
+# ============================================================================
+analytics:
+  heatmap_resolution: [64, 48]
+  heatmap_update_interval: 5   # Seconds
+  stats_window: 3600           # Seconds for rolling stats
+  export_format: "csv"         # csv | json | parquet
+
+# ============================================================================
+# MLOps
+# ============================================================================
+mlops:
+  save_low_confidence: true
+  low_confidence_threshold: 0.5
+  review_queue_size: 1000
+  model_registry_dir: "./models"
+  auto_export_interval: 86400  # Seconds (24h)
+  versioning: true
+
+# ============================================================================
+# Performance
+# ============================================================================
+performance:
+  fps_log_interval: 30         # Seconds between FPS logs
+  latency_window: 100          # Frames for latency averaging
+  profile_enabled: false
+  memory_limit_gb: 8

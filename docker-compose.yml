@@ -1,0 +1,124 @@
+# ============================================================
+# Survivalence – Docker Compose
+# Full stack: app + PostgreSQL + Redis
+# ============================================================
+
+version: "3.9"
+
+services:
+  # ---- Application ----
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: survivalence-app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      - SURVIVALENCE_ENV=production
+      - SURVIVALENCE_LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-survivalence}:${POSTGRES_PASSWORD:-survivalence}@db:5432/${POSTGRES_DB:-survivalence}
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - ./config:/app/config:ro
+      - app-data:/app/data
+      - app-logs:/app/logs
+      # Mount video sources if using file-based input
+      # - /path/to/videos:/app/videos:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "${APP_CPUS:-4.0}"
+          memory: "${APP_MEMORY:-8G}"
+        reservations:
+          memory: 2G
+    networks:
+      - survivalence-net
+
+  # ---- Application (GPU variant) ----
+  # Uncomment this and comment the 'app' service above to use GPU
+  # app-gpu:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: survivalence-app-gpu
+  #   restart: unless-stopped
+  #   ports:
+  #     - "${APP_PORT:-8000}:8000"
+  #   environment:
+  #     - SURVIVALENCE_ENV=production
+  #     - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-survivalence}:${POSTGRES_PASSWORD:-survivalence}@db:5432/${POSTGRES_DB:-survivalence}
+  #     - REDIS_URL=redis://redis:6379/0
+  #   volumes:
+  #     - ./config:/app/config:ro
+  #     - app-data:/app/data
+  #     - app-logs:/app/logs
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #   deploy:
+  #     resources:
+  #       reservations:
+  #         devices:
+  #           - driver: nvidia
+  #             count: 1
+  #             capabilities: [gpu]
+  #   networks:
+  #     - survivalence-net
+
+  # ---- PostgreSQL ----
+  db:
+    image: postgres:16-alpine
+    container_name: survivalence-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-survivalence}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-survivalence}
+      POSTGRES_DB: ${POSTGRES_DB:-survivalence}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-survivalence}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - survivalence-net
+
+  # ---- Redis ----
+  redis:
+    image: redis:7-alpine
+    container_name: survivalence-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - survivalence-net
+
+volumes:
+  pg-data:
+  redis-data:
+  app-data:
+  app-logs:
+
+networks:
+  survivalence-net:
+    driver: bridge

@@ -1,0 +1,36 @@
+# Byte-compiled
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+
+# Data
+data/
+logs/
+*.log
+
+# Model weights (large files)
+*.pt
+*.pth
+*.onnx
+!config/
+
+# Docker
+docker-compose.override.yml
